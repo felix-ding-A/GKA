@@ -52,7 +52,8 @@ const fullTitle = brandSuffixPattern.test(title)
   : /\bGINKVORA\b/i.test(title)
     ? title
     : `${title} | GINKVORA`;
-const canonical = canonicalUrl || new URL(Astro.url.pathname, siteUrl).toString();
+const normalizedPathname = Astro.url.pathname === '/' ? '' : Astro.url.pathname.replace(/\/+$/, '');
+const canonical = canonicalUrl || `${siteUrl}${normalizedPathname}`;
 const basePath = stripLangPrefix(Astro.url.pathname);
 
 // Auto-detect tracking/search parameters and force noindex only for tracking/search query strings
@@ -67,12 +68,7 @@ const isTrackingOrSearch = Boolean(
     rawSearch.includes('product=')
   )
 );
-// Force noindex for machine-translated non-English locales (ru, es, ar) to protect Google indexing quality
-const isNonEnglish = Boolean(
-  (lang && lang !== 'en') ||
-  /^\/(ru|es|ar)(\/|$)/.test(Astro.url.pathname)
-);
-const shouldNoindex = noindex || isTrackingOrSearch || isNonEnglish;
+const shouldNoindex = noindex || isTrackingOrSearch;
 
 const cookieCopyByLocale = {
   en: {
@@ -310,11 +306,16 @@ const organizationSchema = {
     <meta name="theme-color" content="#080d08" />
     <meta name="msapplication-TileColor" content="#080d08" />
 
-    {/* 
-      hreflang annotations are intentionally omitted while non-English locales (ru, es, ar)
-      are set to noindex. Google guidelines state that noindex pages must not be referenced
-      in hreflang sets to prevent indexing conflicts and GSC warnings.
-    */}
+    <!-- hreflang for i18n (only on indexable pages) -->
+    {!shouldNoindex && (
+      <>
+        <link rel="alternate" hreflang="en" href={`${siteUrl}${basePath === '/' ? '' : basePath}`} />
+        <link rel="alternate" hreflang="ru" href={`${siteUrl}/ru${basePath === '/' ? '' : basePath}`} />
+        <link rel="alternate" hreflang="es" href={`${siteUrl}/es${basePath === '/' ? '' : basePath}`} />
+        <link rel="alternate" hreflang="ar" href={`${siteUrl}/ar${basePath === '/' ? '' : basePath}`} />
+        <link rel="alternate" hreflang="x-default" href={`${siteUrl}${basePath === '/' ? '' : basePath}`} />
+      </>
+    )}
 
     {lang === 'ar' && (
       <>

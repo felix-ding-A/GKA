@@ -1,7 +1,6 @@
 export const SITE_URL = 'https://ginkvora.com';
 export const ALL_LOCALES = ['en', 'ru', 'ar', 'es'];
-// Sitemaps are restricted to English ('en') to focus Googlebot crawl budget on primary high-quality content
-export const LOCALES = ['en'];
+export const LOCALES = ['en', 'ru', 'ar', 'es'];
 
 export const staticPages = [
   '', 'about', 'about/mission', 'custom-formulation', 'calculator',

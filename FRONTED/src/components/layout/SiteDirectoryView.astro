@@ -1,0 +1,728 @@
+---
+// src/components/layout/SiteDirectoryView.astro — Localized HTML Site Directory
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { cachedFetch, getLocalizedField } from '../../lib/sanity';
+import { MOCK_PRODUCTS, MOCK_POSTS } from '../../lib/mockData';
+import { getLocalePath } from '../../i18n/utils';
+import type { Lang } from '../../i18n/ui';
+
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = 'en' } = Astro.props;
+const lp = (path: string) => getLocalePath(lang, path);
+
+interface DirectoryProduct {
+  slug: string;
+  name: string;
+  name_ru?: string;
+  name_ar?: string;
+  name_es?: string;
+  purity?: string;
+  casNumber?: string;
+}
+
+interface DirectoryPost {
+  slug: string;
+  title: string;
+  title_ru?: string;
+  title_ar?: string;
+  title_es?: string;
+  publishedAt?: string;
+}
+
+let products: DirectoryProduct[] = [];
+let posts: DirectoryPost[] = [];
+
+try {
+  const query = `{
+    "products": *[
+      _type == "product" &&
+      !(_id in path("drafts.**")) &&
+      defined(slug.current)
+    ] | order(name asc) {
+      "slug": slug.current,
+      name,
+      name_ru,
+      name_ar,
+      name_es,
+      purity,
+      casNumber
+    },
+    "posts": *[
+      _type == "post" &&
+      !(_id in path("drafts.**")) &&
+      defined(slug.current) &&
+      (!defined(publishedAt) || publishedAt <= now())
+    ] | order(publishedAt desc) {
+      "slug": slug.current,
+      title,
+      title_ru,
+      title_ar,
+      title_es,
+      publishedAt
+    }
+  }`;
+
+  const res = await cachedFetch<{ products: DirectoryProduct[]; posts: DirectoryPost[] }>(query);
+  products = res?.products || [];
+  posts = res?.posts || [];
+} catch (e) {
+  products = MOCK_PRODUCTS.map((p) => ({
+    slug: p.slug,
+    name: p.name,
+    purity: p.purity,
+    casNumber: p.casNumber,
+  }));
+  posts = MOCK_POSTS.map((p) => ({
+    slug: p.slug,
+    title: p.title,
+    publishedAt: p.publishedAt,
+  }));
+}
+
+const dateLocaleMap: Record<Lang, string> = {
+  en: 'en-US',
+  es: 'es-ES',
+  ru: 'ru-RU',
+  ar: 'ar-SA',
+};
+const dateLocale = dateLocaleMap[lang] ?? 'en-US';
+
+const copyByLang: Record<Lang, {
+  pageTitle: string;
+  pageDescription: string;
+  homeName: string;
+  directoryName: string;
+  sectionLabel: string;
+  bannerTitle: string;
+  bannerDesc: string;
+  statProducts: string;
+  statPosts: string;
+  statCore: string;
+  jumpLabel: string;
+  jumpCore: string;
+  jumpProducts: string;
+  jumpPosts: string;
+  coreHeading: string;
+  coreSubtitle: string;
+  productsHeading: string;
+  productsSubtitle: string;
+  postsHeading: string;
+  postsSubtitle: string;
+  corePages: Array<{ path: string; title: string; desc: string }>;
+}> = {
+  en: {
+    pageTitle: 'Site Directory | Complete Product & Insights Index | GINKVORA',
+    pageDescription: 'Explore the complete directory of GINKVORA active ingredients, raw materials, scientific insights, and formulation guides. Zero-depth navigational index for industry formulators.',
+    homeName: 'Home',
+    directoryName: 'Site Directory',
+    sectionLabel: 'Navigational Index',
+    bannerTitle: 'GINKVORA Site Directory',
+    bannerDesc: 'Comprehensive direct-access index of our pharmaceutical-grade bioactives, technical guides, and B2B resources.',
+    statProducts: 'Active Ingredients',
+    statPosts: 'Scientific Insights',
+    statCore: 'Core Resources',
+    jumpLabel: 'Jump to:',
+    jumpCore: 'Core Resources',
+    jumpProducts: 'Active Ingredients',
+    jumpPosts: 'Scientific Insights',
+    coreHeading: 'Core Resources & Solutions',
+    coreSubtitle: 'Corporate governance, laboratory testing standards, formulation tools, and compliance information.',
+    productsHeading: 'Active Ingredients & Bioactive Raw Materials',
+    productsSubtitle: 'Standardized phytochemicals, cosmetic peptides, cellular longevity actives, and liposomal powders.',
+    postsHeading: 'Scientific Insights & Technical Guides',
+    postsSubtitle: 'Analytical testing reviews, formulator troubleshooting, bioavailability enhancement, and market research.',
+    corePages: [
+      { path: '/', title: 'Home', desc: 'Active botanical constituents & pharmaceutical-grade raw materials.' },
+      { path: '/products', title: 'Product Catalog', desc: 'Browse all high-purity cosmetic & nutraceutical active ingredients.' },
+      { path: '/insights', title: 'Insights & Research', desc: 'Formulation guides, ingredient spotlights, and clinical evidence reviews.' },
+      { path: '/about', title: 'About GINKVORA', desc: 'Corporate overview, heritage, and pharmaceutical-grade supply chain.' },
+      { path: '/about/mission', title: 'Mission & Vision', desc: 'Advancing human health through validated natural science.' },
+      { path: '/quality', title: 'Quality & Testing', desc: 'HPLC, ICP-MS analysis, GMP standards, and COA transparency.' },
+      { path: '/anti-aging-philosophy', title: 'Anti-Aging Philosophy', desc: 'Targeting hallmarks of aging through cellular bioactives.' },
+      { path: '/featured-formulas', title: 'Featured Formulations', desc: 'Synergistic ingredient stacks and prototype concepts.' },
+      { path: '/calculator', title: 'Formulation Calculator', desc: 'Interactive active dosage & batch scaling calculations.' },
+      { path: '/custom-formulation', title: 'Custom Sourcing & Synthesis', desc: 'B2B contract synthesis, toll extraction, and custom purity specs.' },
+      { path: '/contact', title: 'Contact & Commercial Desk', desc: 'Direct inquiry, bulk sample requests, and regulatory documentation.' },
+      { path: '/privacy', title: 'Privacy Policy', desc: 'Data handling, cookie compliance, and user protection.' },
+      { path: '/terms', title: 'Terms & Conditions', desc: 'Commercial sales terms, delivery, and trade specifications.' },
+    ],
+  },
+  es: {
+    pageTitle: 'Directorio del Sitio | Índice Completo de Productos e Información | GINKVORA',
+    pageDescription: 'Explore el directorio completo de ingredientes activos, materias primas botánicas, guías técnicas y recursos B2B de GINKVORA para formuladores.',
+    homeName: 'Inicio',
+    directoryName: 'Directorio del Sitio',
+    sectionLabel: 'Índice de Navegación',
+    bannerTitle: 'Directorio del Sitio GINKVORA',
+    bannerDesc: 'Índice completo de acceso directo a nuestros ingredientes bioactivos de grado farmacéutico, guías técnicas y recursos B2B.',
+    statProducts: 'Ingredientes Activos',
+    statPosts: 'Artículos Científicos',
+    statCore: 'Recursos Principales',
+    jumpLabel: 'Ir a:',
+    jumpCore: 'Recursos Principales',
+    jumpProducts: 'Ingredientes Activos',
+    jumpPosts: 'Artículos Científicos',
+    coreHeading: 'Recursos y Soluciones Principales',
+    coreSubtitle: 'Gobierno corporativo, estándares de pruebas de laboratorio, herramientas de formulación y cumplimiento normativo.',
+    productsHeading: 'Ingredientes Activos y Materias Primas Bioactivas',
+    productsSubtitle: 'Fitoquímicos estandarizados, péptidos cosméticos, activos de longevidad celular y polvos liposomales.',
+    postsHeading: 'Perspectivas Científicas y Guías Técnicas',
+    postsSubtitle: 'Revisiones de pruebas analíticas, soporte para formuladores, mejora de biodisponibilidad e investigación de mercado.',
+    corePages: [
+      { path: '/', title: 'Inicio', desc: 'Componentes botánicos activos y materias primas de grado farmacéutico.' },
+      { path: '/products', title: 'Catálogo de Productos', desc: 'Explore todos los ingredientes activos cosméticos y nutracéuticos de alta pureza.' },
+      { path: '/insights', title: 'Perspectivas e Investigación', desc: 'Guías de formulación, enfoque en ingredientes y revisiones científicas.' },
+      { path: '/about', title: 'Sobre GINKVORA', desc: 'Visión corporativa, trayectoria y cadena de suministro de grado farmacéutico.' },
+      { path: '/about/mission', title: 'Misión y Visión', desc: 'Impulsando la salud humana mediante ciencia natural validada.' },
+      { path: '/quality', title: 'Calidad y Pruebas', desc: 'Análisis HPLC e ICP-MS, estándares GMP y transparencia de COA.' },
+      { path: '/anti-aging-philosophy', title: 'Filosofía Antienvejecimiento', desc: 'Abordando los mecanismos del envejecimiento con bioactivos celulares.' },
+      { path: '/featured-formulas', title: 'Fórmulas Destacadas', desc: 'Combinaciones sinérgicas de ingredientes y conceptos prototipo.' },
+      { path: '/calculator', title: 'Calculadora de Formulación', desc: 'Cálculos interactivos de dosificación activa y escalado de lotes.' },
+      { path: '/custom-formulation', title: 'Formulación y Síntesis a Medida', desc: 'Síntesis por contrato B2B, extracción y especificaciones de pureza.' },
+      { path: '/contact', title: 'Contacto y Mesa Comercial', desc: 'Consultas directas, solicitud de muestras a granel y documentación regulatoria.' },
+      { path: '/privacy', title: 'Política de Privacidad', desc: 'Tratamiento de datos, cumplimiento de cookies y protección del usuario.' },
+      { path: '/terms', title: 'Términos y Condiciones', desc: 'Condiciones comerciales de venta, entrega y especificaciones.' },
+    ],
+  },
+  ru: {
+    pageTitle: 'Карта сайта | Полный каталог ингредиентов и статей | GINKVORA',
+    pageDescription: 'Полный каталог активных ингредиентов, растительных экстрактов, научных публикаций и технических руководств GINKVORA для B2B-разработчиков.',
+    homeName: 'Главная',
+    directoryName: 'Карта сайта',
+    sectionLabel: 'Навигационный индекс',
+    bannerTitle: 'Карта сайта GINKVORA',
+    bannerDesc: 'Прямой доступ ко всем нашим биоактивным ингредиентам фармацевтического класса, техническим руководствам и B2B-ресурсам.',
+    statProducts: 'Активные ингредиенты',
+    statPosts: 'Научные публикации',
+    statCore: 'Основные разделы',
+    jumpLabel: 'Перейти к:',
+    jumpCore: 'Основные разделы',
+    jumpProducts: 'Активные ингредиенты',
+    jumpPosts: 'Научные публикации',
+    coreHeading: 'Основные ресурсы и решения',
+    coreSubtitle: 'О компании, стандарты лабораторного контроля, инструменты рецептурирования и нормативная документация.',
+    productsHeading: 'Активные ингредиенты и биоактивное сырьё',
+    productsSubtitle: 'Стандартизированные фитохимические вещества, косметические пептиды, активы для долголетия и липосомальные порошки.',
+    postsHeading: 'Научные обзоры и технические руководства',
+    postsSubtitle: 'Аналитический контроль, помощь технологам, повышение биодоступности и обзоры рынка.',
+    corePages: [
+      { path: '/', title: 'Главная', desc: 'Активные растительные компоненты и сырьё фармацевтического качества.' },
+      { path: '/products', title: 'Каталог продукции', desc: 'Высокочистые активные ингредиенты для косметики и нутрицевтики.' },
+      { path: '/insights', title: 'Аналитика и исследования', desc: 'Руководства по рецептурированию, обзоры ингредиентов и научные данные.' },
+      { path: '/about', title: 'О компании GINKVORA', desc: 'Профиль компании, компетенции и надёжная цепочка B2B-поставок.' },
+      { path: '/about/mission', title: 'Миссия и видение', desc: 'Развитие решений для здоровья на основе доказанной природной науки.' },
+      { path: '/quality', title: 'Качество и тестирование', desc: 'Анализ ВЭЖХ и ИСП-МС, стандарты GMP и прозрачность COA.' },
+      { path: '/anti-aging-philosophy', title: 'Философия антиэйдж', desc: 'Воздействие на клеточные механизмы старения с помощью биоактивов.' },
+      { path: '/featured-formulas', title: 'Рекомендуемые формулы', desc: 'Синергетические комбинации ингредиентов и готовые концепции.' },
+      { path: '/calculator', title: 'Калькулятор рецептур', desc: 'Интерактивный расчёт дозировок активов и масштабирования партий.' },
+      { path: '/custom-formulation', title: 'Контрактная разработка', desc: 'B2B-синтез, индивидуальная экстракция и спецспецификации чистоты.' },
+      { path: '/contact', title: 'Контакты и отдел продаж', desc: 'Прямые запросы, заказ образцов и нормативная документация.' },
+      { path: '/privacy', title: 'Политика конфиденциальности', desc: 'Обработка данных, политика cookie и защита пользователей.' },
+      { path: '/terms', title: 'Условия использования', desc: 'Коммерческие условия поставок, логистики и спецификаций.' },
+    ],
+  },
+  ar: {
+    pageTitle: 'دليل الموقع | الفهرس الكامل للمنتجات والمقالات العلمية | GINKVORA',
+    pageDescription: 'استكشف الدليل الكامل للمكونات النشطة والمواد الخام النباتية والأبحاث العلمية وأدلة التركيب من GINKVORA للمصنعين والعلامات التجارية.',
+    homeName: 'الرئيسية',
+    directoryName: 'دليل الموقع',
+    sectionLabel: 'فهرس التنقل',
+    bannerTitle: 'دليل موقع GINKVORA',
+    bannerDesc: 'فهرس مباشر وشامل لجميع المكونات النشطة بيولوجياً بدرجة صيدلانية والأدلة التقنية وموارد الأعمال B2B.',
+    statProducts: 'مكونات نشطة',
+    statPosts: 'مقالات علمية',
+    statCore: 'موارد أساسية',
+    jumpLabel: 'انتقل إلى:',
+    jumpCore: 'الموارد الأساسية',
+    jumpProducts: 'المكونات النشطة',
+    jumpPosts: 'المقالات العلمية',
+    coreHeading: 'الموارد والحلول الأساسية',
+    coreSubtitle: 'معلومات الشركة، معايير الفحص المختبري، أدوات التركيب، والامتثال التنظيمي.',
+    productsHeading: 'المكونات النشطة والمواد الخام الحيوية',
+    productsSubtitle: 'مستخلصات نباتية معيارية، ببتيدات تجميلية، مكونات لإطالة العمر الخلوي، ومساحيق ليبوسومية.',
+    postsHeading: 'الأبحاث العلمية والأدلة التقنية',
+    postsSubtitle: 'مراجعات التحاليل المختبرية، حلول التركيب، تعزيز التوافر الحيوي، وأبحاث السوق.',
+    corePages: [
+      { path: '/', title: 'الرئيسية', desc: 'مكونات نباتية نشطة ومواد خام عالية النقاء بدرجة صيدلانية.' },
+      { path: '/products', title: 'كتالوج المنتجات', desc: 'تصفح جميع المكونات النشطة لمستحضرات التجميل والمكملات الغذائية.' },
+      { path: '/insights', title: 'الأبحاث والرؤى العلمية', desc: 'أدلة التركيب، تسليط الضوء على المكونات، ومراجعات الأدلة السريرية.' },
+      { path: '/about', title: 'عن GINKVORA', desc: 'نبذة عن الشركة وسلسلة التوريد المعتمدة لقطاع الأعمال.' },
+      { path: '/about/mission', title: 'الرسالة والرؤية', desc: 'الارتقاء بصحة الإنسان عبر العلم الطبيعي الموثق.' },
+      { path: '/quality', title: 'الجودة والفحص', desc: 'تحاليل HPLC وICP-MS ومعايير GMP وشفافية شهادات التحليل COA.' },
+      { path: '/anti-aging-philosophy', title: 'فلسفة مكافحة الشيخوخة', desc: 'استهداف مؤشرات الشيخوخة الخلوية عبر المكونات الحيوية النشطة.' },
+      { path: '/featured-formulas', title: 'التركيبات المميزة', desc: 'توليفات مكونات متآزرة ومفاهيم تركيبات متقدمة.' },
+      { path: '/calculator', title: 'حاسبة التركيبات', desc: 'حسابات تفاعلية لجرعات المكونات النشطة وتوسيع الدفعات.' },
+      { path: '/custom-formulation', title: 'التوريد والتركيب المخصص', desc: 'التصنيع التعاقدي B2B والاستخلاص ومواصفات النقاء المخصصة.' },
+      { path: '/contact', title: 'اتصل بنا والمكتب التجاري', desc: 'استفسارات مباشرة، طلبات عينات بالجملة، والوثائق التنظيمية.' },
+      { path: '/privacy', title: 'سياسة الخصوصية', desc: 'معالجة البيانات وملفات تعريف الارتباط وحماية المستخدمين.' },
+      { path: '/terms', title: 'الشروط والأحكام', desc: 'شروط البيع التجاري والتسليم والمواصفات القياسية.' },
+    ],
+  },
+};
+
+const copy = copyByLang[lang] ?? copyByLang.en;
+const corePages = copy.corePages.map((p) => ({
+  href: lp(p.path),
+  title: p.title,
+  desc: p.desc,
+}));
+
+const siteUrl = 'https://ginkvora.com';
+const homePath = lp('/');
+const homeAbsoluteUrl = `${siteUrl}${homePath === '/' ? '' : homePath}`;
+const directoryAbsoluteUrl = `${siteUrl}${lp('/site-directory')}`;
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: copy.homeName, item: homeAbsoluteUrl },
+    { '@type': 'ListItem', position: 2, name: copy.directoryName, item: directoryAbsoluteUrl },
+  ],
+};
+---
+
+<BaseLayout
+  lang={lang}
+  title={copy.pageTitle}
+  description={copy.pageDescription}
+>
+  <script type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} slot="head" />
+
+  <main class="directory-page bg-noise">
+    <!-- Header Banner -->
+    <header class="page-banner" aria-label="Page Header">
+      <div class="banner-gradient"></div>
+      <div class="container banner-content">
+        <span class="section-label fade-in-up">{copy.sectionLabel}</span>
+        <h1 class="banner-title fade-in-up delay-1">{copy.bannerTitle}</h1>
+        <p class="banner-desc fade-in-up delay-2">
+          {copy.bannerDesc}
+        </p>
+
+        <!-- Stats Bar -->
+        <div class="stats-pills fade-in-up delay-3">
+          <span class="stat-pill"><strong>{products.length}</strong> {copy.statProducts}</span>
+          <span class="stat-pill"><strong>{posts.length}</strong> {copy.statPosts}</span>
+          <span class="stat-pill"><strong>{corePages.length}</strong> {copy.statCore}</span>
+        </div>
+
+        <!-- Jump Navigation -->
+        <nav class="jump-nav fade-in-up delay-3" aria-label="Jump to directory sections">
+          <span class="jump-label">{copy.jumpLabel}</span>
+          <a href="#core-resources" class="jump-link">{copy.jumpCore}</a>
+          <a href="#active-ingredients" class="jump-link">{copy.jumpProducts} ({products.length})</a>
+          <a href="#insights-research" class="jump-link">{copy.jumpPosts} ({posts.length})</a>
+        </nav>
+      </div>
+    </header>
+
+    <div class="container directory-body">
+      <!-- 1. Core Corporate & Solution Pages -->
+      <section id="core-resources" class="directory-section" aria-labelledby="heading-core">
+        <div class="section-header">
+          <h2 id="heading-core" class="section-title">
+            <span class="title-icon">🏛️</span> {copy.coreHeading}
+          </h2>
+          <p class="section-subtitle">{copy.coreSubtitle}</p>
+        </div>
+
+        <div class="core-grid">
+          {corePages.map((page) => (
+            <a href={page.href} class="core-card glass">
+              <h3 class="core-card-title">{page.title}</h3>
+              <p class="core-card-desc">{page.desc}</p>
+              <span class="core-card-arrow" aria-hidden="true">→</span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <!-- 2. Active Ingredients & Bioactive Raw Materials -->
+      <section id="active-ingredients" class="directory-section" aria-labelledby="heading-products">
+        <div class="section-header">
+          <h2 id="heading-products" class="section-title">
+            <span class="title-icon">🧪</span> {copy.productsHeading} ({products.length})
+          </h2>
+          <p class="section-subtitle">{copy.productsSubtitle}</p>
+        </div>
+
+        <div class="products-grid">
+          {products.map((prod) => (
+            <a href={lp(`/products/${prod.slug}`)} class="product-item glass">
+              <div class="product-meta">
+                <h3 class="product-name">{getLocalizedField(prod, 'name', lang) || prod.name}</h3>
+                <div class="product-tags">
+                  {prod.purity && <span class="tag purity-tag">{prod.purity}</span>}
+                  {prod.casNumber && <span class="tag cas-tag">CAS: {prod.casNumber}</span>}
+                </div>
+              </div>
+              <span class="item-arrow" aria-hidden="true">→</span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <!-- 3. Scientific Insights & Technical Guides -->
+      <section id="insights-research" class="directory-section" aria-labelledby="heading-insights">
+        <div class="section-header">
+          <h2 id="heading-insights" class="section-title">
+            <span class="title-icon">🔬</span> {copy.postsHeading} ({posts.length})
+          </h2>
+          <p class="section-subtitle">{copy.postsSubtitle}</p>
+        </div>
+
+        <div class="posts-grid">
+          {posts.map((post) => (
+            <a href={lp(`/insights/${post.slug}`)} class="post-item glass">
+              <div class="post-info">
+                {post.publishedAt && (
+                  <span class="post-date">
+                    {new Date(post.publishedAt).toLocaleDateString(dateLocale, {
+                      year: 'numeric',
+                      month: 'short',
+                      day: 'numeric'
+                    })}
+                  </span>
+                )}
+                <h3 class="post-title">{getLocalizedField(post, 'title', lang) || post.title}</h3>
+              </div>
+              <span class="item-arrow" aria-hidden="true">→</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .directory-page {
+    padding-bottom: 5rem;
+    min-height: 100vh;
+  }
+
+  .page-banner {
+    position: relative;
+    padding: 5rem 0 3.5rem;
+    background: radial-gradient(circle at 50% 20%, rgba(20, 45, 30, 0.45) 0%, rgba(10, 18, 12, 0.95) 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+
+  .banner-gradient {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% -20%, rgba(52, 211, 153, 0.15), transparent 70%);
+    pointer-events: none;
+  }
+
+  .banner-content {
+    position: relative;
+    max-width: 900px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .section-label {
+    display: inline-block;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--color-accent, #34d399);
+    margin-bottom: 0.75rem;
+  }
+
+  .banner-title {
+    font-size: clamp(2rem, 4vw, 3.25rem);
+    font-weight: 700;
+    line-height: 1.15;
+    color: #ffffff;
+    margin-bottom: 1rem;
+    letter-spacing: -0.02em;
+  }
+
+  .banner-desc {
+    font-size: 1.125rem;
+    color: rgba(255, 255, 255, 0.75);
+    max-width: 720px;
+    margin: 0 auto 1.5rem;
+    line-height: 1.6;
+  }
+
+  .stats-pills {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+  }
+
+  .stat-pill {
+    padding: 0.4rem 1rem;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 0.875rem;
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  .stat-pill strong {
+    color: #34d399;
+    font-weight: 700;
+  }
+
+  .jump-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+    font-size: 0.875rem;
+    padding: 0.75rem 1.25rem;
+    border-radius: 9999px;
+    background: rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(8px);
+    width: fit-content;
+    margin: 0 auto;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .jump-label {
+    color: rgba(255, 255, 255, 0.5);
+    font-weight: 500;
+  }
+
+  .jump-link {
+    color: #34d399;
+    text-decoration: none;
+    font-weight: 600;
+    transition: all 0.2s ease;
+  }
+
+  .jump-link:hover {
+    color: #fbbf24;
+    text-decoration: underline;
+  }
+
+  .directory-body {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 3.5rem 1.5rem 0;
+  }
+
+  .directory-section {
+    margin-bottom: 4rem;
+  }
+
+  .section-header {
+    margin-bottom: 1.75rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 1rem;
+  }
+
+  .section-title {
+    font-size: 1.625rem;
+    font-weight: 700;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .title-icon {
+    font-size: 1.35rem;
+  }
+
+  .section-subtitle {
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 0.9375rem;
+  }
+
+  /* Core Pages Grid */
+  .core-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1rem;
+  }
+
+  .core-card {
+    position: relative;
+    padding: 1.25rem;
+    border-radius: 0.75rem;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    text-decoration: none;
+    transition: all 0.25s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .core-card:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(52, 211, 153, 0.4);
+    transform: translateY(-2px);
+  }
+
+  .core-card-title {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: #ffffff;
+    margin-bottom: 0.35rem;
+  }
+
+  .core-card-desc {
+    font-size: 0.8125rem;
+    color: rgba(255, 255, 255, 0.65);
+    line-height: 1.5;
+    margin-bottom: 0.75rem;
+  }
+
+  .core-card-arrow,
+  .item-arrow {
+    color: #34d399;
+    font-size: 1.125rem;
+    align-self: flex-end;
+    transition: transform 0.2s ease;
+  }
+
+  .core-card:hover .core-card-arrow,
+  .product-item:hover .item-arrow,
+  .post-item:hover .item-arrow {
+    transform: translateX(3px);
+    color: #fbbf24;
+  }
+
+  /* Products Grid */
+  .products-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 0.875rem;
+  }
+
+  .product-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.25rem;
+    border-radius: 0.625rem;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    text-decoration: none;
+    transition: all 0.2s ease;
+  }
+
+  .product-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(251, 191, 36, 0.4);
+    transform: translateY(-2px);
+  }
+
+  .product-meta {
+    flex: 1;
+    min-width: 0;
+    padding-right: 0.75rem;
+  }
+
+  .product-name {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: #ffffff;
+    margin-bottom: 0.4rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .product-tags {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .tag {
+    font-size: 0.75rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+
+  .purity-tag {
+    background: rgba(52, 211, 153, 0.15);
+    color: #34d399;
+    border: 1px solid rgba(52, 211, 153, 0.3);
+  }
+
+  .cas-tag {
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  /* Posts Grid */
+  .posts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: 0.875rem;
+  }
+
+  .post-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.25rem;
+    border-radius: 0.625rem;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    text-decoration: none;
+    transition: all 0.2s ease;
+  }
+
+  .post-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(52, 211, 153, 0.4);
+    transform: translateY(-2px);
+  }
+
+  .post-info {
+    flex: 1;
+    min-width: 0;
+    padding-right: 0.75rem;
+  }
+
+  .post-date {
+    display: block;
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.45);
+    margin-bottom: 0.25rem;
+  }
+
+  .post-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: #ffffff;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  @media (max-width: 768px) {
+    .banner-title {
+      font-size: 1.875rem;
+    }
+    .products-grid,
+    .posts-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
