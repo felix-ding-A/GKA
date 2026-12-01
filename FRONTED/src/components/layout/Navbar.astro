@@ -3,6 +3,7 @@
 import { useTranslations, getLocalePath, getAlternatePaths, languages } from '../../i18n/utils';
 import type { Lang } from '../../i18n/utils';
 import { getNavigationCategories } from '../../lib/sanity';
+import { SAMPLE_SHOP_URL, getSampleStoreLabel } from '../../lib/sampleShop';
 import SearchModal from './SearchModal.vue';
 
 interface Props {
@@ -27,7 +28,7 @@ const categoryTranslations: Record<string, string> = {
   'custom-formulation': 'footer.link_custom'
 };
 
-const productsDropdown = [
+const productsDropdown: Array<{ href: string; label: string; external?: boolean }> = [
   { href: lp('/products'), label: t('products.all_categories') },
   ...categories.map((cat: any) => {
     const translationKey = categoryTranslations[cat.slug];
@@ -36,7 +37,8 @@ const productsDropdown = [
       href: cat.slug === 'custom-formulation' ? lp('/custom-formulation') : `${lp('/products')}?category=${cat.slug}`,
       label: label
     };
-  })
+  }),
+  { href: SAMPLE_SHOP_URL, label: `${getSampleStoreLabel(typedLang)} ↗`, external: true }
 ];
 
 const navLinks = [
@@ -160,8 +162,15 @@ const alternatePaths = getAlternatePaths(Astro.url, typedLang);
             </a>
             {link.dropdown && (
               <div class="nav-dropdown-menu">
-                {link.dropdown.map(subLink => (
-                  <a href={subLink.href} class="dropdown-item">{subLink.label}</a>
+                {link.dropdown.map((subLink: any) => (
+                  <a
+                    href={subLink.href}
+                    class:list={['dropdown-item', { 'dropdown-item--store': subLink.external }]}
+                    target={subLink.external ? '_blank' : undefined}
+                    rel={subLink.external ? 'noopener noreferrer' : undefined}
+                  >
+                    {subLink.label}
+                  </a>
                 ))}
               </div>
             )}
@@ -254,8 +263,15 @@ const alternatePaths = getAlternatePaths(Astro.url, typedLang);
                   </svg>
                 </summary>
                 <div class="mobile-sublinks">
-                  {link.dropdown.map(subLink => (
-                    <a href={subLink.href} class="mobile-sublink">{subLink.label}</a>
+                  {link.dropdown.map((subLink: any) => (
+                    <a
+                      href={subLink.href}
+                      class:list={['mobile-sublink', { 'mobile-sublink--store': subLink.external }]}
+                      target={subLink.external ? '_blank' : undefined}
+                      rel={subLink.external ? 'noopener noreferrer' : undefined}
+                    >
+                      {subLink.label}
+                    </a>
                   ))}
                 </div>
               </details>
@@ -722,6 +738,18 @@ const alternatePaths = getAlternatePaths(Astro.url, typedLang);
     .nav-cta { display: none; }
     .lang-switcher { display: none; }
     .nav-toggle { display: flex; }
+  }
+  .dropdown-item--store {
+    margin-top: 0.25rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--color-accent-gold, #e5a93b) !important;
+    font-weight: 600;
+  }
+
+  .mobile-sublink--store {
+    color: var(--color-accent-gold, #e5a93b) !important;
+    font-weight: 600;
   }
 </style>
 

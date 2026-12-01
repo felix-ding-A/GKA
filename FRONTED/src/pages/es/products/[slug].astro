@@ -9,6 +9,7 @@ import FAQAccordion from '../../../components/FAQAccordion.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import RelatedSection from '../../../components/sections/RelatedSection.astro';
 import { createProductServerTiming } from '../../../lib/product-server-timing';
+import { getSampleShopProduct, getOrderSampleLabel } from '../../../lib/sampleShop';
 
 const lang = 'es';
 const t = useTranslations(lang);
@@ -52,6 +53,7 @@ if (relatedProductsResult.status === 'rejected' || relatedPostsResult.status ===
 serverTiming.finish(Astro.response.headers, Astro.url.pathname);
 
 const siteUrl = 'https://ginkvora.com';
+const sampleShopProduct = getSampleShopProduct(product.slug?.current ?? slug);
 
 // Localized fields (fall back to English if no Spanish translation)
 const localName          = product.name; // product name stays English (scientific)
@@ -349,7 +351,24 @@ const breadcrumbSchema = {
           )}
 
           <!-- CTAs -->
-          <div class="action-buttons">
+          <div class="action-buttons" id="coa">
+            {sampleShopProduct && (
+              <a
+                href={sampleShopProduct.url}
+                class="btn btn--gold"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-gkv-event="order_sample_shop_click"
+                data-gkv-location="product_support"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="9" cy="21" r="1"></circle>
+                  <circle cx="20" cy="21" r="1"></circle>
+                  <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                </svg>
+                {getOrderSampleLabel(lang)} &#x2197;
+              </a>
+            )}
             {product.coaFile?.asset?.url && (
               <a 
                 href={product.coaFile.asset.url} 

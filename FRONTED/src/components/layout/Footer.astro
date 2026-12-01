@@ -2,6 +2,7 @@
 // Footer.astro — Professional B2B footer
 import { useTranslations, getLocalePath } from '../../i18n/utils';
 import type { Lang } from '../../i18n/utils';
+import { SAMPLE_SHOP_URL, getSampleStoreLabel } from '../../lib/sampleShop';
 
 interface Props {
   lang?: string;
@@ -13,10 +14,11 @@ const lp = (path: string) => getLocalePath(typedLang, path);
 
 const currentYear = new Date().getFullYear();
 
-const productLinks = [
+const productLinks: Array<{ href: string; label: string; external?: boolean }> = [
   { href: `${lp('/products')}?category=superfood`,     label: t('footer.link_supplements') },
   { href: `${lp('/products')}?category=liposomal`,     label: t('footer.link_cosmetics') },
   { href: `${lp('/products')}?category=pet-longevity`, label: t('footer.link_pet') },
+  { href: SAMPLE_SHOP_URL,                             label: `${getSampleStoreLabel(typedLang)} ↗`, external: true },
 ];
 
 const solutionsLinks = [
@@ -140,7 +142,16 @@ const companyLinks = [
           <h3 class="footer-col-title">{t('footer.col_products')}</h3>
           <ul class="footer-links" role="list">
             {productLinks.map((link) => (
-              <li><a href={link.href} class="footer-link" rel={link.href.includes('?') ? 'nofollow' : undefined}>{link.label}</a></li>
+              <li>
+                <a
+                  href={link.href}
+                  class:list={['footer-link', { 'footer-link--store': link.external }]}
+                  target={link.external ? '_blank' : undefined}
+                  rel={link.external ? 'noopener noreferrer' : (link.href.includes('?') ? 'nofollow' : undefined)}
+                >
+                  {link.label}
+                </a>
+              </li>
             ))}
           </ul>
         </div>
